@@ -1,7 +1,7 @@
 # KiloG
 
 A minimal GUI texteditor that's a wrapper around an `egui` frame. Initially started a GUI version of [kilo](https://github.com/antirez/kilo), [kilo-rs](https://github.com/arminha/kilo-rs).
-Now intended to be hackable.
+Now intended to be *human* hackable.
 Build with: 
 ```bash
  CTIME="$(date '+%m-%d-%y-%H.%M.%S')" cargo build --release
@@ -9,12 +9,16 @@ Build with:
             ./target/release/kilog -gbuf:1.z -spec:z             
 ```
 
+The default builds the [minimal](https://github.com/minorllama/kilog/tree/main/src/minimal) module which is meant to have a small footprint in the spirit of `kilo` project. The `--feature=rich` builds a version, [rich](https://github.com/minorllama/kilog/tree/main/src/rich), that provides some additional utilities,   
+
 The compile time is saved in the binary. The `-spec:z` specifies input/output encoder for the file, see [encoder.rs](src/encoder.rs): `z` specifies that the file content is compressed.
 
-A pdfviewer that uses the same encoding/decoding spec works through `-pdfview` on building `--features=pdfview`, 
+A pdfviewer that uses the same decoding spec works through `-pdfview` on building `--features=pdfview`, 
 ```
 	./target/release/kilog -pdfview:./zktorch.2507.07031v2.pdf
 ```
+
+
 
  
 
