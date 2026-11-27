@@ -2,19 +2,23 @@ use kilog::cfg::Cfg;
 use kilog::encoder::Encoder;
 use kilog::utils;
 
+
 use std::{env, fs};
 
 #[cfg(feature = "rich")]
 use kilog::rich::gbuffer;
 
+#[cfg(feature = "rich")]
+use kilog::rich::encoder_ext::{StackedEncoder2, aes_test_example};
+
+#[cfg(not(feature = "rich"))]
+use kilog::encoder::StackedEncoder as StackedEncoder2;
+
 #[cfg(not(feature = "rich"))]
 use kilog::minimal::gbuffer as gbuffer;
 
-#[cfg(feature = "encoder_ext")]
-use kilog::encoder_ext::StackedEncoder2;
 
-#[cfg(not(feature = "encoder_ext"))]
-use kilog::encoder::StackedEncoder as StackedEncoder2;
+
 
 #[cfg(feature = "pdfview")]
 use kilog::pdfview;
@@ -28,13 +32,17 @@ fn main() {
     let args: Vec<String> = env::args().collect();
     let cfg = Cfg::from_vec(&args);
    
+    let empty_spec = "".to_owned();
+    let encoder_from_read_spec = |cfg:&Cfg|{ StackedEncoder2::from_cfg(cfg, cfg.keys.get("-r").unwrap()).unwrap() };
+    let encoder_from_write_spec = |cfg:&Cfg|{ StackedEncoder2::from_cfg(cfg, cfg.keys.get("-r").unwrap()).unwrap() };
+    let encoder_from_spec = |cfg:&Cfg|{ StackedEncoder2::from_cfg(cfg, &empty_spec).unwrap() }; 
 
     if cfg.has("-gbuf") {
-        let encoder = StackedEncoder2::from_str_spec(cfg.keys.get("-spec").unwrap_or(&"".to_string())).unwrap();
+        let encoder = encoder_from_spec(&cfg);    
         gbuffer::main(&cfg, Box::new(encoder))
     } else if cfg.has("-pipe") {
-        let decoder = StackedEncoder2::from_str_spec(cfg.keys.get("-r").unwrap_or(&"".to_string())).unwrap();
-        let encoder = StackedEncoder2::from_str_spec(cfg.keys.get("-w").unwrap_or(&"".to_string())).unwrap();
+        let decoder = encoder_from_write_spec(&cfg);
+        let encoder = encoder_from_read_spec(&cfg);
         let infile = cfg.keys.get("-pipe").unwrap();
         let data = {
             let mut buffer: Vec<u8> = fs::read(infile).unwrap();
@@ -51,11 +59,16 @@ fn main() {
             let text = String::from_utf8(data).unwrap();
             println!("{}", text);
         }
-    } else if cfg.has("-bytes") {
-        for e in &cfg.values {
-            println!("{:?} {:?}", e, e.as_bytes().to_vec())
+    } else if cfg.has("-experiment") {
+        if cfg.has("-aes"){
+            #[cfg(feature = "rich")]
+            aes_test_example();
+        } else if cfg.has("-bytes") {
+            for e in &cfg.values {
+                println!("{:?} {:?}", e, e.as_bytes().to_vec())
+            }
         }
-    } else {
+    }  else {
         #[cfg(feature = "pdfview")]
         if cfg.has("-pdfview") {
             let encoder = StackedEncoder2::from_str_spec(cfg.keys.get("-spec").unwrap_or(&"".to_string())).unwrap();

@@ -170,7 +170,7 @@ fn write_then_move_checked(
         return Err(io::Error::new(io::ErrorKind::Other, "[copied_data_could_not_be_verified]"));
     }
     let n = data.len();
-    move_to_overwrite_file(filepath, destination).and_then(|x|{Ok(n)})
+    move_to_overwrite_file(filepath, destination).and_then(|_x|{Ok(n)})
 }
 
 pub fn to_file_atomic_checked(filename: impl AsRef<Path>, data: &[u8]) -> io::Result<usize> {

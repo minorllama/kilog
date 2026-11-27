@@ -10,4 +10,5 @@ pub mod rich;
 pub mod pdfview;
 
 #[cfg(feature = "encoder_ext")]
-pub mod encoder_ext;
+pub mod ext;
+

@@ -1,10 +1,12 @@
+use crate::cfg::Cfg;
+
 use flate2::Compression;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use std::io::{Read, Write};
 use base64::{Engine as _, engine::general_purpose};
 
-
+// to do: unpdate trait to return Result
 pub trait Encoder {
     fn encode(&self, data: &mut Vec<u8>);
     fn decode(&self, data: &mut Vec<u8>);
@@ -111,6 +113,9 @@ impl Base64Encoder {
     }
 }
 
+
+
+
 impl Encoder for Base64Encoder {
     fn encode(&self, data: &mut Vec<u8>) {
         let encoded_string = general_purpose::STANDARD.encode(&data);
@@ -137,6 +142,14 @@ pub struct StackedEncoder {
 impl StackedEncoder {
     pub fn new(encoders: Vec<Box<dyn Encoder>>) -> Self {
         StackedEncoder { encoders }
+    }
+
+    pub fn from_cfg(cfg:&Cfg, spec:&String) -> Result<Self, EncoderParseError> {
+        if spec.len() == 0 {
+            StackedEncoder::from_str_spec(cfg.keys.get("-spec").unwrap_or(&"".to_string()))
+        } else {
+            StackedEncoder::from_str_spec(spec)
+        }
     }
 
     pub fn from_str_spec(spec: &str) -> Result<Self, EncoderParseError> {
