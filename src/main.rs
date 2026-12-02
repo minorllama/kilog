@@ -33,13 +33,19 @@ fn main() {
 
     if cfg.has("-gbuf") {
         let read_write_spec = cfg.keys.get("-spec").unwrap_or(&empty_spec);
-        let encoder =  StackedEncoder2::from_str_spec_with_registry(read_write_spec, &registry).ok().unwrap();   
+        let encoder = StackedEncoder2::from_str_spec_with_registry(read_write_spec, &registry)
+            .ok()
+            .unwrap();
         gbuffer::main(&cfg, Box::new(encoder))
     } else if cfg.has("-pipe") {
         let read_spec = cfg.keys.get("-r").unwrap();
         let write_spec = cfg.keys.get("-w").unwrap();
-        let decoder = StackedEncoder2::from_str_spec_with_registry(read_spec, &registry).ok().unwrap();
-        let encoder = StackedEncoder2::from_str_spec_with_registry(write_spec, &registry).ok().unwrap();
+        let decoder = StackedEncoder2::from_str_spec_with_registry(read_spec, &registry)
+            .ok()
+            .unwrap();
+        let encoder = StackedEncoder2::from_str_spec_with_registry(write_spec, &registry)
+            .ok()
+            .unwrap();
         let infile = cfg.keys.get("-pipe").unwrap();
         let data = {
             let mut buffer: Vec<u8> = fs::read(infile).unwrap();

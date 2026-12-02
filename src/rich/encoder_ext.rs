@@ -16,23 +16,6 @@ pub struct StackedEncoder2 {
     ok: Cell<bool>,
 }
 
-pub fn test_decode<T: Encoder>(encoder: &T, encoded: &Vec<u8>, data_orig: &Vec<u8>) -> bool {
-    let mut decoded = encoded.clone();
-    encoder.decode(&mut decoded);
-    if decoded.len() != data_orig.len() {
-        false
-    } else {
-        for (index, e) in decoded.iter().enumerate() {
-            let di = unsafe { data_orig.get_unchecked(index) };
-            if di != e {
-                println!("{}:{}", e, di);
-                return false;
-            }
-        }
-        true
-    }
-}
-
 pub fn aes_test_example() {
     let pwd = "hjs67CS#987fdc%VsDVDVBHJbxs7b34SX";
     let (aes, config) = AESEncoder::generate_with_password(pwd).ok().unwrap();
@@ -68,53 +51,6 @@ impl StackedEncoder2 {
             checked: false,
             ok: Cell::new(true),
         }
-    }
-
-    pub fn from_cfg(cfg: &Cfg, spec: &String) -> Result<Self, EncoderParseError> {
-        let empty_spec = "".to_string();
-        let spec = if spec.len() == 0 {
-            cfg.keys.get("-spec").unwrap_or(&empty_spec)
-        } else {
-            spec
-        };
-        let mut builder = StackedEncoder2::new(Vec::new());
-        let tokens = spec.split('.');
-        for token in tokens {
-            let tag = token.trim().to_lowercase();
-            if !tag.is_empty() {
-                match tag.as_str() {
-                    "z" => {
-                        builder.encoders.push(Box::new(GzBytes::new()));
-                    }
-                    "b64" => {
-                        builder.encoders.push(Box::new(Base64Encoder::new()));
-                    }
-                    "aes" => {
-                        panic!("unimplemented");
-                    }
-                    _ => return Err(EncoderParseError::UnknownEncoder(tag.to_string())),
-                }
-            }
-        }
-        if builder.encoders.len() == 0 {
-            builder.encoders.push(Box::new(Plain { log: true }));
-            eprintln!("[spec_empty={:?}:using(plaintext)]", spec);
-        }
-        let test_str = "hello world";
-        let orig = test_str.as_bytes().to_vec();
-        let mut encoded = orig.clone();
-        builder.encode(&mut encoded);
-        let tested = test_decode(&builder, &encoded, &orig);
-        if let Some(debug) = env::var_os("DEBUG") {
-            if debug == "1" {
-                eprintln!("====\ntest:{} {:?}", spec, test_str);
-                eprintln!("orig:{:?}", orig);
-                eprintln!("encoded:{:?}", encoded);
-                eprintln!("ok:{:?}\n====\n", tested);
-            }
-        };
-        assert!(tested);
-        Ok(builder)
     }
 
     pub fn from_str_spec_with_registry(

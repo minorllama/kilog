@@ -150,37 +150,6 @@ impl StackedEncoder {
         StackedEncoder { encoders }
     }
 
-    pub fn from_cfg(cfg: &Cfg, spec: &String) -> Result<Self, EncoderParseError> {
-        if spec.len() == 0 {
-            StackedEncoder::from_str_spec(cfg.keys.get("-spec").unwrap_or(&"".to_string()))
-        } else {
-            StackedEncoder::from_str_spec(spec)
-        }
-    }
-
-    pub fn from_str_spec(spec: &str) -> Result<Self, EncoderParseError> {
-        let mut builder = StackedEncoder::new(Vec::new());
-        let tokens = spec.split('.');
-        for token in tokens {
-            let tag = token.trim().to_lowercase();
-            if !tag.is_empty() {
-                match tag.as_str() {
-                    "z" => {
-                        builder.encoders.push(Box::new(GzBytes::new()));
-                    }
-                    "b64" => {
-                        builder.encoders.push(Box::new(Base64Encoder::new()));
-                    }
-                    _ => return Err(EncoderParseError::UnknownEncoder(tag.to_string())),
-                }
-            }
-        }
-        if builder.encoders.len() == 0 {
-            builder.encoders.push(Box::new(Plain { log: true }));
-        }
-        Ok(builder)
-    }
-
     pub fn default_encoder_registry(cfg: &Cfg) -> EncoderRegistry {
         let mut registry: EncoderRegistry = HashMap::new();
         registry.insert("z".to_string(), Box::new(|| Some(Box::new(GzBytes::new()))));
@@ -233,4 +202,39 @@ impl Encoder for StackedEncoder {
     }
 }
 
+
+pub fn test_decode(encoder: &dyn Encoder, encoded: &Vec<u8>, data_orig: &Vec<u8>) -> bool {
+    let mut decoded = encoded.clone();
+    encoder.decode(&mut decoded);
+    if decoded.len() != data_orig.len() {
+        false
+    } else {
+        for (index, e) in decoded.iter().enumerate() {
+            let di = unsafe { data_orig.get_unchecked(index) };
+            if di != e {
+                println!("{}:{}", e, di);
+                return false;
+            }
+        }
+        true
+    }
+}
+
+pub fn test_encoder<T: Encoder>(builder: &T) -> Option<()> {
+    let test_str = "hello world";
+    let orig = test_str.as_bytes().to_vec();
+    let mut encoded = orig.clone();
+    builder.encode(&mut encoded);
+    let tested = test_decode(builder, &encoded, &orig);
+    if let Some(debug) = env::var_os("DEBUG") {
+        if debug == "1" {
+            eprintln!("====\ntest:{:?}", test_str);
+            eprintln!("orig:{:?}", orig);
+            eprintln!("encoded:{:?}", encoded);
+            eprintln!("ok:{:?}\n====\n", tested);
+        }
+    };
+    assert!(tested);
+    Some(())
+}
 
