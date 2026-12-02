@@ -2,11 +2,11 @@
 
 use crate::encoder::Encoder;
 use argon2::{Algorithm, Argon2, Params, Version};
-use base64::{engine::general_purpose::STANDARD, Engine as _};
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use openssl::{
     error::ErrorStack,
     rand::rand_bytes,
-    symm::{decrypt_aead, encrypt_aead, Cipher},
+    symm::{Cipher, decrypt_aead, encrypt_aead},
 };
 use thiserror::Error;
 use zeroize::Zeroizing;
@@ -27,7 +27,7 @@ pub const PASSWORD_SETTINGS_LEN: usize = 1 + SALT_LEN;
 /// Use a key for at most 2^32 encryptions across all instances sharing that key.
 pub struct AESEncoder {
     key: Zeroizing<[u8; KEY_LEN]>,
-    ok: Cell<bool>
+    ok: Cell<bool>,
 }
 
 #[derive(Debug, Error)]
@@ -52,7 +52,10 @@ impl AESEncoder {
     pub fn generate() -> Result<Self, AESEncoderError> {
         let mut key = Zeroizing::new([0; KEY_LEN]);
         rand_bytes(&mut key[..])?;
-        Ok(Self { key:key, ok:Cell::new(true) })
+        Ok(Self {
+            key: key,
+            ok: Cell::new(true),
+        })
     }
 
     /// Derives a key from a password and a fresh random salt.
@@ -76,7 +79,10 @@ impl AESEncoder {
         let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
         let mut key = Zeroizing::new([0; KEY_LEN]);
         argon2.hash_password_into(password.as_bytes(), &settings[1..], &mut key[..])?;
-        Ok(Self { key:key, ok:Cell::new(true) })
+        Ok(Self {
+            key: key,
+            ok: Cell::new(true),
+        })
     }
 
     /// Encodes the public version and salt bytes as standard padded Base64.
@@ -97,8 +103,9 @@ impl AESEncoder {
     fn validate_password_settings(
         bytes: &[u8],
     ) -> Result<[u8; PASSWORD_SETTINGS_LEN], AESEncoderError> {
-        let settings: [u8; PASSWORD_SETTINGS_LEN] =
-            bytes.try_into().map_err(|_| AESEncoderError::PasswordSettings)?;
+        let settings: [u8; PASSWORD_SETTINGS_LEN] = bytes
+            .try_into()
+            .map_err(|_| AESEncoderError::PasswordSettings)?;
         if settings[0] != PASSWORD_SETTINGS_VERSION {
             return Err(AESEncoderError::PasswordSettings);
         }
@@ -112,7 +119,10 @@ impl AESEncoder {
             return Err(AESEncoderError::KeyLength);
         }
         key.copy_from_slice(bytes);
-        Ok(Self { key:key, ok:Cell::new(true) })
+        Ok(Self {
+            key: key,
+            ok: Cell::new(true),
+        })
     }
 
     pub fn from_base64(encoded: &str) -> Result<Self, AESEncoderError> {
@@ -189,6 +199,3 @@ impl Encoder for AESEncoder {
         self.ok.set(ok.is_ok());
     }
 }
-
-
-

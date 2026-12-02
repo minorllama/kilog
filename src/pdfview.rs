@@ -27,8 +27,6 @@ struct PdfViewer {
     copy_status: Option<String>,
 }
 
-
-
 impl PdfViewer {
     fn render(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.open_pending_pdf();
@@ -109,14 +107,18 @@ fn scroll_arrows(ui: &egui::Ui) {
             ui.scroll_with_delta(egui::vec2(0.0, delta));
         } else if down {
             ui.scroll_with_delta(egui::vec2(0.0, -delta));
-        } 
+        }
     });
 }
 
-fn draw_page<'a>(ui: &mut egui::Ui, page: &'a Page<'a>, texture: &mut Option<(usize, egui::TextureHandle)>){
+fn draw_page<'a>(
+    ui: &mut egui::Ui,
+    page: &'a Page<'a>,
+    texture: &mut Option<(usize, egui::TextureHandle)>,
+) {
     let width = ui.available_width();
     let (page_width, page_height) = page.render_dimensions();
-    if !(width <= 0.0 || page_width <= 0.0 || page_height <= 0.0){
+    if !(width <= 0.0 || page_width <= 0.0 || page_height <= 0.0) {
         let display_scale = width / page_width;
         let size = egui::vec2(width, page_height * display_scale);
         let long_edge = page_width.max(page_height);
@@ -160,7 +162,8 @@ fn render_page_texture<'a>(ui: &egui::Ui, page: &'a Page<'a>, scale: f32) -> egu
         pixels.data_as_u8_slice(),
     );
 
-    ui.ctx().load_texture("pdf_page", image, egui::TextureOptions::LINEAR)
+    ui.ctx()
+        .load_texture("pdf_page", image, egui::TextureOptions::LINEAR)
 }
 
 fn copy_page_text(ui: &egui::Ui, pdf: &Pdf, page_number: usize) -> String {

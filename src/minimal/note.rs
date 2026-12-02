@@ -3,18 +3,13 @@ use crate::encoder::Encoder;
 use crate::utils;
 
 use std::cell::Cell;
-use std::collections::{VecDeque, HashMap};
+use std::collections::{HashMap, VecDeque};
 
 use std::fmt::{self, Display, Formatter};
 use std::io::{self, BufReader, Read};
 
-
-
-
 use std::fs;
 use std::path::PathBuf;
-
-
 
 #[derive(Debug)]
 pub enum SaveFile {
@@ -24,14 +19,13 @@ pub enum SaveFile {
     Err(String),
 }
 
-
-#[derive(Hash,Eq, PartialEq, Debug)]
+#[derive(Hash, Eq, PartialEq, Debug)]
 pub enum NoteState {
-    HighLight
+    HighLight,
 }
 
 impl SaveFile {
-    fn as_str<'a >(&'a self) -> &'a str {
+    fn as_str<'a>(&'a self) -> &'a str {
         match self {
             SaveFile::IgnoredEmpty => "[ignored_empty_buffer]",
             SaveFile::IgnoredUnchanged => "[ignored_unchanged_buffer]",
@@ -47,24 +41,17 @@ impl From<&SaveFile> for String {
     }
 }
 
-
 impl From<SaveFile> for String {
     fn from(save_ok: SaveFile) -> Self {
         save_ok.as_str().to_owned()
     }
 }
 
-
-
 impl Display for SaveFile {
     fn fmt(&self, f: &mut Formatter) -> fmt::Result {
         write!(f, "{}", String::from(self))
     }
 }
-
-
-
-
 
 #[derive(Debug)]
 pub struct NoteCfg {
@@ -159,20 +146,18 @@ impl<'a> Note<'a> {
         self.logbuffer.push_back(self.log.clone());
     }
 
-
     pub fn savefile_checked(&mut self) -> SaveFile {
         eprintln!("{:?}", self.is_buffer_dirty());
         if !self.is_buffer_dirty() {
-            SaveFile::IgnoredUnchanged 
+            SaveFile::IgnoredUnchanged
         } else {
             self.buffer0.clone_from(self.buffer);
             self.savefile()
         }
     }
 
-
     pub fn savefile(&self) -> SaveFile {
-        if let Some(filename2) = self.filepath.as_ref().and_then(|path| path.to_str()){
+        if let Some(filename2) = self.filepath.as_ref().and_then(|path| path.to_str()) {
             let mut data = self.buffer.as_bytes().to_vec();
             let now = &utils::timetag();
             self.coding.encode(&mut data);
@@ -186,19 +171,12 @@ impl<'a> Note<'a> {
         } else {
             SaveFile::Err("no_vald_filepath".to_owned())
         }
-        
     }
-
-
-
-
-
-
 
     fn handle_exit(&self, data: &Vec<u8>) {
         let tag = utils::timetag();
         if let Some(filepath) = &self.filepath {
-            let fname = &filepath.display().to_string(); 
+            let fname = &filepath.display().to_string();
             let dropfile = &format!("{}.drop.{}", &fname, &tag);
             let backfile = if self.cfg.exit_overwrite {
                 fname
@@ -206,8 +184,8 @@ impl<'a> Note<'a> {
                 dropfile
             };
             let write_status = utils::to_file_atomic(&backfile, &data);
-            eprintln!("{:?}:{}", &write_status,&backfile);
-            if !write_status.is_ok(){
+            eprintln!("{:?}:{}", &write_status, &backfile);
+            if !write_status.is_ok() {
                 eprintln!("[!!!!write_failed:{}]", &backfile);
             }
             if !self.cfg.exit_overwrite {
@@ -222,7 +200,6 @@ impl<'a> Note<'a> {
         }
     }
 }
-
 
 impl<'a> Drop for Note<'a> {
     fn drop(&mut self) {
@@ -250,7 +227,6 @@ impl<'a> Drop for Note<'a> {
     }
 }
 
-
 pub mod note_events {
 
     use std::collections::hash_map::DefaultHasher;
@@ -258,11 +234,8 @@ pub mod note_events {
     use std::hash::{Hash, Hasher};
     use std::path::PathBuf;
 
-
-    use crate::utils;
     use super::{Note, SaveFile};
-
-
+    use crate::utils;
 
     #[derive(Debug)]
     pub enum BackUpType {
@@ -282,14 +255,16 @@ pub mod note_events {
         }
     }
 
-    pub fn savefile<F>(note: &mut Note, get_filename: F, checked:bool)
-        where F: FnOnce() -> Option<PathBuf> {
+    pub fn savefile<F>(note: &mut Note, get_filename: F, checked: bool)
+    where
+        F: FnOnce() -> Option<PathBuf>,
+    {
         if !note.filepath.is_some() {
-            if let Some(newname) = get_filename(){
+            if let Some(newname) = get_filename() {
                 note.filepath = Some(newname);
             }
         }
-        if !note.filepath.is_some(){
+        if !note.filepath.is_some() {
             note.log_string("[save_cancelled]");
         } else {
             let status_ok = if checked {
@@ -301,50 +276,51 @@ pub mod note_events {
         }
     }
 
-    fn log_status(note:&mut Note, status:&SaveFile){
-        match status { 
-            SaveFile::Ok(log) => { 
+    fn log_status(note: &mut Note, status: &SaveFile) {
+        match status {
+            SaveFile::Ok(log) => {
                 let mut hasher = DefaultHasher::new();
                 note.buffer.hash(&mut hasher);
                 let hash_value = hasher.finish();
                 note.log_string(&format!("{log} {hash_value:016x}"))
-            }, 
-            err => {
-                note.log_string(err.as_str())
             }
+            err => note.log_string(err.as_str()),
         };
     }
 
-    pub fn save_optional_backup_file<F>(note:&mut  Note, get_filename: F)
-        where F: FnOnce() -> Option<PathBuf> {
-        if !note.filepath.is_some(){
+    pub fn save_optional_backup_file<F>(note: &mut Note, get_filename: F)
+    where
+        F: FnOnce() -> Option<PathBuf>,
+    {
+        if !note.filepath.is_some() {
             note.filepath = get_filename()
         }
         if !note.filepath.is_some() {
             note.log_string("[save_cancelled]");
-        } else if let Some(filename) = note.filepath.as_ref().and_then(|path| path.to_str()){
+        } else if let Some(filename) = note.filepath.as_ref().and_then(|path| path.to_str()) {
             let status = &mut "".to_owned();
-            backup(BackUpType::BeforeWrite,
+            backup(
+                BackUpType::BeforeWrite,
                 filename,
                 status,
                 note,
                 &utils::timetag(),
             );
             note.log_string(&status);
-            log_status(note, &note.savefile()); 
+            log_status(note, &note.savefile());
         } else {
-            note.log_string(&format!("[malformed_filename:{:?}]", note.filepath)); 
+            note.log_string(&format!("[malformed_filename:{:?}]", note.filepath));
         }
     }
-    pub fn clear_log(note:&mut  Note){
+    pub fn clear_log(note: &mut Note) {
         note.log_string("");
     }
 
-    pub fn clear_console(note:&mut  Note){
+    pub fn clear_console(note: &mut Note) {
         note.console.clear();
     }
 
-    pub fn loadfile(note:&mut Note) -> String {
+    pub fn loadfile(note: &mut Note) -> String {
         let path = note.filepath.as_ref().unwrap().to_str().unwrap();
         match utils::from_file(path) {
             Ok(mut data) => {
@@ -353,14 +329,14 @@ pub mod note_events {
                 note.buffer0.clone_from(note.buffer);
                 let now = &utils::timetag();
                 let mut m = format!("{now} opened:[{path}]");
-                backup(BackUpType::OnOpen, path, &mut m, note, now); 
+                backup(BackUpType::OnOpen, path, &mut m, note, now);
                 m
             }
             Err(e) => e.to_string(),
         }
     }
 
-    pub fn backup(backup:BackUpType, filename: &str, m: &mut String, note:&Note, now: &String) {
+    pub fn backup(backup: BackUpType, filename: &str, m: &mut String, note: &Note, now: &String) {
         fn logbackup(tag: BackUpType, filename: &str, now: &String) -> String {
             if let Ok(backed) = utils::backfile(filename, &format!("{}.{}", tag, now)) {
                 format!(":backed[{tag}]:{backed}")
@@ -369,13 +345,16 @@ pub mod note_events {
             }
         }
         match backup {
-            BackUpType::OnExit|BackUpType::OnOpen|BackUpType::BeforeWrite => {
-                if note.cfg.trace { m.push_str(&logbackup(backup, filename, now)) } 
+            BackUpType::OnExit | BackUpType::OnOpen | BackUpType::BeforeWrite => {
+                if note.cfg.trace {
+                    m.push_str(&logbackup(backup, filename, now))
+                }
             }
             BackUpType::AfterWrite => {
-                if note.cfg.history { m.push_str(&logbackup(backup, filename, now))} 
+                if note.cfg.history {
+                    m.push_str(&logbackup(backup, filename, now))
+                }
             }
         };
     }
-
 }

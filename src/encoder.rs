@@ -3,8 +3,17 @@ use crate::cfg::Cfg;
 use flate2::Compression;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
-use std::io::{Read, Write};
+
 use base64::{Engine as _, engine::general_purpose};
+
+use std::cell::Cell;
+use std::collections::HashMap;
+use std::env;
+use std::io::prelude::*;
+use std::io::{Read, Write};
+
+pub type EncoderBuilder = Box<dyn Fn() -> Option<Box<dyn Encoder>>>;
+pub type EncoderRegistry = HashMap<String, EncoderBuilder>;
 
 // to do: unpdate trait to return Result
 pub trait Encoder {
@@ -113,9 +122,6 @@ impl Base64Encoder {
     }
 }
 
-
-
-
 impl Encoder for Base64Encoder {
     fn encode(&self, data: &mut Vec<u8>) {
         let encoded_string = general_purpose::STANDARD.encode(&data);
@@ -144,7 +150,7 @@ impl StackedEncoder {
         StackedEncoder { encoders }
     }
 
-    pub fn from_cfg(cfg:&Cfg, spec:&String) -> Result<Self, EncoderParseError> {
+    pub fn from_cfg(cfg: &Cfg, spec: &String) -> Result<Self, EncoderParseError> {
         if spec.len() == 0 {
             StackedEncoder::from_str_spec(cfg.keys.get("-spec").unwrap_or(&"".to_string()))
         } else {
@@ -161,18 +167,53 @@ impl StackedEncoder {
                 match tag.as_str() {
                     "z" => {
                         builder.encoders.push(Box::new(GzBytes::new()));
-                    },
+                    }
                     "b64" => {
                         builder.encoders.push(Box::new(Base64Encoder::new()));
-                    },
-                    _ => { 
-                        return Err(EncoderParseError::UnknownEncoder(tag.to_string()))
-                    },
+                    }
+                    _ => return Err(EncoderParseError::UnknownEncoder(tag.to_string())),
                 }
             }
         }
         if builder.encoders.len() == 0 {
             builder.encoders.push(Box::new(Plain { log: true }));
+        }
+        Ok(builder)
+    }
+
+    pub fn default_encoder_registry(cfg: &Cfg) -> EncoderRegistry {
+        let mut registry: EncoderRegistry = HashMap::new();
+        registry.insert("z".to_string(), Box::new(|| Some(Box::new(GzBytes::new()))));
+        registry.insert(
+            "b64".to_string(),
+            Box::new(|| Some(Box::new(Base64Encoder::new()))),
+        );
+        registry
+    }
+
+    pub fn from_str_spec_with_registry(
+        spec: &str,
+        registry: &EncoderRegistry,
+    ) -> Result<Self, EncoderParseError> {
+        let mut builder = StackedEncoder::new(Vec::new());
+
+        for token in spec.split('.') {
+            let tag = token.trim().to_lowercase();
+            if tag.is_empty() {
+                continue;
+            }
+
+            match registry.get(&tag) {
+                Some(factory) => {
+                    let encoder = factory().unwrap();
+                    builder.encoders.push(encoder);
+                }
+                None => return Err(EncoderParseError::UnknownEncoder(tag)),
+            }
+        }
+        if builder.encoders.len() == 0 {
+            builder.encoders.push(Box::new(Plain { log: true }));
+            eprintln!("[spec_empty={:?}:using(plaintext)]", spec);
         }
         Ok(builder)
     }
@@ -191,7 +232,5 @@ impl Encoder for StackedEncoder {
         }
     }
 }
-
-
 
 
