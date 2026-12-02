@@ -1,12 +1,15 @@
+use std::cell::Cell;
+use std::env;
+use std::io;
+use std::io::prelude::*;
+
 use crate::cfg::Cfg;
 use crate::encoder::*;
 use crate::utils;
 
 use crate::rich::aes_encoder::AESEncoder;
 
-use std::io::prelude::*;
-use std::cell::Cell;
-use std::env;
+use std::collections::HashMap;
 
 pub struct StackedEncoder2 {
     encoders: Vec<Box<dyn Encoder>>,
@@ -60,6 +63,33 @@ impl StackedEncoder2 {
         StackedEncoder2 { encoders: encoders, checked:false , ok : Cell::new(true) }
     }
 
+    pub fn from_str_spec_with_registry(
+        spec: &str,
+        registry: &EncoderRegistry,
+    ) -> Result<Self, EncoderParseError> {
+        let mut builder = StackedEncoder2::new(Vec::new());
+
+        for token in spec.split('.') {
+            let tag = token.trim().to_lowercase();
+            if tag.is_empty() {
+                continue;
+            }
+
+            match registry.get(&tag) {
+                Some(factory) => {
+                    let encoder = factory().unwrap();
+                    builder.encoders.push(encoder);
+                }
+                None => return Err(EncoderParseError::UnknownEncoder(tag)),
+            }
+        }
+        if builder.encoders.len() == 0 {
+            builder.encoders.push(Box::new(Plain { log: true }));
+            eprintln!("[spec_empty={:?}:using(plaintext)]", spec);
+        }
+        Ok(builder)
+    }
+
     pub fn from_cfg(cfg:&Cfg, spec:&String) -> Result<Self, EncoderParseError> {
         let empty_spec = "".to_string();
         let spec = if spec.len() == 0 { 
@@ -107,7 +137,11 @@ impl StackedEncoder2 {
         assert!(tested);
         Ok(builder)
     }
+
+
+
 }
+
 
 impl Encoder for StackedEncoder2 {
     fn encode(&self, data: &mut Vec<u8>) {
@@ -128,4 +162,40 @@ impl Encoder for StackedEncoder2 {
             encoder.decode(data);
         }
     }
+}
+
+type EncoderBuilder = Box<dyn Fn() -> Option<Box<dyn Encoder>>>;
+type EncoderRegistry = HashMap<String, EncoderBuilder>;
+
+fn read_key(stdin_key:bool) -> String {
+    if stdin_key {
+        let mut input = String::new();
+        io::stdin().read_line(&mut input).ok().unwrap();
+        let trimmed_len = input.trim_end().len();
+        input.truncate(trimmed_len);
+        input
+    } else {
+        env::var("KEY").ok().unwrap()
+    }
+}
+
+pub fn default_encoder_registry(cfg: &Cfg) -> EncoderRegistry {
+    let mut registry: EncoderRegistry = HashMap::new();
+
+    registry.insert("z".to_string(), Box::new(|| Some(Box::new(GzBytes::new()))));
+    registry.insert("b64".to_string(), Box::new(|| Some(Box::new(Base64Encoder::new()))));
+
+    let use_stdin = cfg.has("-stdin");
+    registry.insert(
+        "aes".to_string(),
+        Box::new(move || {
+            let key = read_key(use_stdin);
+            let settings: &[u8] = &[];
+            AESEncoder::from_password(&key, settings)
+                .map(|enc| Box::new(enc) as Box<dyn Encoder>)
+                .ok()
+        }),
+    );
+
+    registry
 }

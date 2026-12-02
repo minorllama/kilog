@@ -31,7 +31,7 @@ const CTIME: &'static str = match option_env!("CTIME") {
 fn main() {
     let args: Vec<String> = env::args().collect();
     let cfg = Cfg::from_vec(&args);
-   
+
     let empty_spec = "".to_owned();
     let encoder_from_read_spec = |cfg:&Cfg|{ StackedEncoder2::from_cfg(cfg, cfg.keys.get("-r").unwrap()).unwrap() };
     let encoder_from_write_spec = |cfg:&Cfg|{ StackedEncoder2::from_cfg(cfg, cfg.keys.get("-r").unwrap()).unwrap() };
