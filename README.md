@@ -18,7 +18,12 @@ A pdfviewer that uses the same decoding spec works through `-pdfview` on buildin
 	./target/release/kilog -pdfview:./zktorch.2507.07031v2.pdf
 ```
 
-To do: hook in experimental support for AES256-GCM encoder in `rich` module, see [aes_encoder.rs](https://github.com/minorllama/kilog/blob/main/src/rich/aes_encoder.rs). 
+There's experimental support, with `cargo build --features=rich`, for AES256-GCM encoder in `rich` module, see [aes_encoder.rs](https://github.com/minorllama/kilog/blob/main/src/rich/aes_encoder.rs); example: 
+```bash
+DEBUG=1 ./target/debug/kilog -spec:aes -gbuf:1 -stdin
+```
+`-stdin` asks for password from stdin using [rpassword](https://docs.rs/rpassword/latest/rpassword/) crate.
+
 
 
 

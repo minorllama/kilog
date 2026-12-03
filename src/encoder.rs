@@ -184,6 +184,7 @@ impl StackedEncoder {
             builder.encoders.push(Box::new(Plain { log: true }));
             eprintln!("[spec_empty={:?}:using(plaintext)]", spec);
         }
+        assert!(test_encoder(&builder).is_some());
         Ok(builder)
     }
 }

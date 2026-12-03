@@ -36,6 +36,7 @@ fn main() {
         let encoder = StackedEncoder2::from_str_spec_with_registry(read_write_spec, &registry)
             .ok()
             .unwrap();
+        
         gbuffer::main(&cfg, Box::new(encoder))
     } else if cfg.has("-pipe") {
         let read_spec = cfg.keys.get("-r").unwrap();

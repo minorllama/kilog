@@ -77,6 +77,7 @@ impl StackedEncoder2 {
             builder.encoders.push(Box::new(Plain { log: true }));
             eprintln!("[spec_empty={:?}:using(plaintext)]", spec);
         }
+        assert!(test_encoder(&builder).is_some());
         Ok(builder)
     }
 
@@ -90,12 +91,13 @@ impl StackedEncoder2 {
         );
 
         let use_stdin = cfg.has("-stdin");
+        let settings = "AYQCdFsP8H6At2Xzn3O+QL4=";
+        let settings_bytes = AESEncoder::password_settings_from_base64(settings).ok().unwrap();
         registry.insert(
             "aes".to_string(),
             Box::new(move || {
-                let key = read_key(use_stdin);
-                let settings: &[u8] = &[];
-                AESEncoder::from_password(&key, settings)
+                let key = read_key(use_stdin).unwrap();
+                AESEncoder::from_password(&key, &settings_bytes)
                     .map(|enc| Box::new(enc) as Box<dyn Encoder>)
                     .ok()
             }),
@@ -129,15 +131,16 @@ impl Encoder for StackedEncoder2 {
     }
 }
 
-fn read_key(stdin_key: bool) -> String {
+fn read_key(stdin_key: bool) -> Option<String> {
     if stdin_key {
-        let mut input = String::new();
+        /*let mut input = String::new();
         io::stdin().read_line(&mut input).ok().unwrap();
         let trimmed_len = input.trim_end().len();
         input.truncate(trimmed_len);
-        input
+        input*/
+        rpassword::prompt_password("?").ok()
     } else {
-        env::var("KEY").ok().unwrap()
+        env::var("KEY").ok()
     }
 }
 
