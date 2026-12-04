@@ -90,8 +90,9 @@ impl StackedEncoder2 {
             Box::new(|| Some(Box::new(Base64Encoder::new()))),
         );
 
+        let default_settings = "AYQCdFsP8H6At2Xzn3O+QL4="; 
         let use_stdin = cfg.has("-stdin");
-        let settings = "AYQCdFsP8H6At2Xzn3O+QL4=";
+        let settings = default_settings;
         let settings_bytes = AESEncoder::password_settings_from_base64(settings).ok().unwrap();
         registry.insert(
             "aes".to_string(),
@@ -133,14 +134,21 @@ impl Encoder for StackedEncoder2 {
 
 fn read_key(stdin_key: bool) -> Option<String> {
     if stdin_key {
-        /*let mut input = String::new();
-        io::stdin().read_line(&mut input).ok().unwrap();
-        let trimmed_len = input.trim_end().len();
-        input.truncate(trimmed_len);
-        input*/
-        rpassword::prompt_password("?").ok()
+        let attempt1 = rpassword::prompt_password("..?").ok();
+        let attempt2 = rpassword::prompt_password("....?").ok();
+        if let Some(p1) = attempt1 && let Some(p2) = attempt2 {
+            if p1 == p2 {
+                return Some(p1)
+            } 
+        }  
+        eprintln!("[passwords mismatched/invalid]");
+        None
     } else {
-        env::var("KEY").ok()
+        let key_from_env = env::var("KEY").ok();
+        if !key_from_env.is_some() {
+            eprintln!("[passwords could not be read from env]");
+        }
+        key_from_env
     }
 }
 
