@@ -23,6 +23,7 @@ There's experimental support, with `cargo build --features=rich`, for AES256-GCM
 DEBUG=1 ./target/debug/kilog -spec:aes -gbuf:1 -stdin
 ```
 `-stdin` asks for password from stdin using [rpassword](https://docs.rs/rpassword/latest/rpassword/) crate.
+The spec is stackable: `./target/release/kilog -gbuf:./2 -spec:aes.z -stdin`, will run through `aes` and the `z`. 
 
 
 

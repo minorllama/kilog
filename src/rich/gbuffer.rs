@@ -17,6 +17,7 @@ use crate::rich::note;
 use crate::rich::note::{Note, NoteState, note_events};
 
 const MINIMAL_UI: bool = true;
+const LAYOUTER: bool = true;
 
 pub fn open_file_dialog(_ctx: &egui::Context) -> Option<PathBuf> {
     rfd::FileDialog::new().pick_file()
@@ -135,9 +136,12 @@ impl<'a> eframe::App for Note<'a> {
                             text_color.clone(),
                             background_color.clone(),
                         );
+                        if LAYOUTER {
+                            ui.add(textbox.layouter(&mut layouter));
+                        } else {
+                            ui.add(textbox);
+                        }
 
-                        //ui.add(textbox.layouter(&mut layouter));
-                        ui.add(textbox);
                         ui.add_space(5.0);
                         ui.separator();
                         ui.add(self.make_textbox(

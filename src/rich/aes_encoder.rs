@@ -13,7 +13,7 @@ use zeroize::Zeroizing;
 
 use std::cell::Cell;
 
-const FORMAT: &[u8; 4] = b"AES\x01";
+const FORMAT: &[u8; 4] = b"01K\x01";
 const KEY_LEN: usize = 32;
 const NONCE_LEN: usize = 12;
 const TAG_LEN: usize = 16;

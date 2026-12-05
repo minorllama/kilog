@@ -150,7 +150,7 @@ impl StackedEncoder {
         StackedEncoder { encoders }
     }
 
-    pub fn default_encoder_registry(cfg: &Cfg) -> EncoderRegistry {
+    pub fn default_encoder_registry(_cfg: &Cfg) -> EncoderRegistry {
         let mut registry: EncoderRegistry = HashMap::new();
         registry.insert("z".to_string(), Box::new(|| Some(Box::new(GzBytes::new()))));
         registry.insert(
