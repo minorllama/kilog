@@ -1,4 +1,5 @@
 # KiloG
+![work in progress](https://raw.githubusercontent.com/minorllama/ml-notebooks/refs/heads/main/assets/wip.svg)
 
 A minimal GUI texteditor that's a wrapper around an `egui` frame. Initially started a GUI version of [kilo](https://github.com/antirez/kilo), [kilo-rs](https://github.com/arminha/kilo-rs).
 Now intended to be *human* hackable.
