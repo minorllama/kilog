@@ -29,6 +29,10 @@ The spec is stackable: `./target/release/kilog -gbuf:./2 -spec:aes.z -stdin`, wi
 
 
 
- 
+ ![work in progress](https://raw.githubusercontent.com/minorllama/quantum_algorithms/refs/heads/main/static/author.svg)
+
+<p>
+  <a href="#what-im-looking-for"><img src="https://img.shields.io/badge/open_to-full--time_roles_%26_contracts-E36209?style=for-the-badge&labelColor=161B22" alt="Open to full-time roles and contracts"></a>
+</p>
 
 
