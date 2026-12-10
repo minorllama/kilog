@@ -1,5 +1,7 @@
 # KiloG
-![work in progress](https://raw.githubusercontent.com/minorllama/ml-notebooks/refs/heads/main/assets/wip.svg)
+<p>
+<a href="#wip"><img src="https://img.shields.io/badge/status-work_in_progress-ea7233?style=flat&labelColor=555555" alt="Open to full-time roles and contracts"></a>
+</p>
 
 A minimal GUI texteditor that's a wrapper around an `egui` frame. Initially started a GUI version of [kilo](https://github.com/antirez/kilo), [kilo-rs](https://github.com/arminha/kilo-rs).
 Now intended to be *human* hackable.
@@ -29,10 +31,10 @@ The spec is stackable: `./target/release/kilog -gbuf:./2 -spec:aes.z -stdin`, wi
 
 
 
- ![work in progress](https://raw.githubusercontent.com/minorllama/quantum_algorithms/refs/heads/main/static/author.svg)
+ ![authpr](https://raw.githubusercontent.com/minorllama/ml-notebooks/refs/heads/main/assets/author.svg)
 
 <p>
-  <a href="#what-im-looking-for"><img src="https://img.shields.io/badge/open_to-full--time_roles_%26_contracts-E36209?style=for-the-badge&labelColor=161B22" alt="Open to full-time roles and contracts"></a>
+  <a href="#what-im-looking-for"><img src="https://img.shields.io/badge/open_to-full--time_roles_%26_contracts-ea7233?style=flat&labelColor=555555" alt="Open to full-time roles and contracts"></a>
 </p>
 
 
