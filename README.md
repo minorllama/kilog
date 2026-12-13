@@ -1,4 +1,7 @@
 # KiloG
+<p>
+<a href="#wip"><img src="https://img.shields.io/badge/status-work_in_progress-ea7233?style=flat&labelColor=555555" alt="Open to full-time roles and contracts"></a>
+</p>
 
 A minimal GUI texteditor that's a wrapper around an `egui` frame. Initially started a GUI version of [kilo](https://github.com/antirez/kilo), [kilo-rs](https://github.com/arminha/kilo-rs).
 Now intended to be *human* hackable.
@@ -23,11 +26,15 @@ There's experimental support, with `cargo build --features=rich`, for AES256-GCM
 DEBUG=1 ./target/debug/kilog -spec:aes -gbuf:1 -stdin
 ```
 `-stdin` asks for password from stdin using [rpassword](https://docs.rs/rpassword/latest/rpassword/) crate.
-The spec is stackable: `./target/release/kilog -gbuf:./2 -spec:aes.z -stdin`, will run through `aes` and the `z`. 
+The spec is stackable: `./target/release/kilog -gbuf:./2 -spec:aes.z -stdin`, will run through `aes` and then `z`. 
 
 
 
 
- 
+ ![authpr](https://raw.githubusercontent.com/minorllama/ml-notebooks/refs/heads/main/assets/author.svg)
+
+<p>
+  <a href="#what-im-looking-for"><img src="https://img.shields.io/badge/open_to-full--time_roles_%26_contracts-ea7233?style=flat&labelColor=555555" alt="Open to full-time roles and contracts"></a>
+</p>
 
 
