@@ -92,12 +92,13 @@ impl StackedEncoder2 {
 
         let default_settings = "AYQCdFsP8H6At2Xzn3O+QL4="; 
         let use_stdin = cfg.has("-stdin");
+        let use_file = cfg.keys.get("-fromfile").map(|x|x.clone()); 
         let settings = default_settings;
         let settings_bytes = AESEncoder::password_settings_from_base64(settings).ok().unwrap();
         registry.insert(
             "aes".to_string(),
             Box::new(move || {
-                let key = read_key(use_stdin).unwrap();
+                let key = read_key(use_stdin, &use_file).unwrap();
                 AESEncoder::from_password(&key, &settings_bytes)
                     .map(|enc| Box::new(enc) as Box<dyn Encoder>)
                     .ok()
@@ -132,8 +133,14 @@ impl Encoder for StackedEncoder2 {
     }
 }
 
-fn read_key(stdin_key: bool) -> Option<String> {
-    if stdin_key {
+fn read_key(stdin_key: bool, use_file:&Option<String>) -> Option<String> {
+    if let Some(keyfile) = use_file {
+        if let Ok(bytes) = utils::from_file(keyfile) {
+            String::from_utf8(bytes).ok().map(|x|x.trim().to_owned())
+        } else {
+            None
+        }
+    } else if stdin_key {
         let attempt1 = rpassword::prompt_password("..?").ok();
         let attempt2 = rpassword::prompt_password("....?").ok();
         if let Some(p1) = attempt1 && let Some(p2) = attempt2 {
