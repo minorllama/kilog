@@ -31,6 +31,7 @@ lopdf = { version = "0.47.0", optional = true }
 
 [features]
 default = []
+ext2 = []
 rich = ["dep:openssl", "dep:thiserror", "dep:zeroize", "dep:argon2", "dep:rpassword"]
 pdfview = ["dep:hayro", "dep:lopdf"]
 

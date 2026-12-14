@@ -10,6 +10,9 @@ use crate::utils;
 
 use crate::rich::aes_encoder::AESEncoder;
 
+#[cfg(feature = "ext2")]
+use crate::rich::encoder2;
+
 pub struct StackedEncoder2 {
     encoders: Vec<Box<dyn Encoder>>,
     checked: bool,
@@ -81,8 +84,12 @@ impl StackedEncoder2 {
         Ok(builder)
     }
 
+
     pub fn default_encoder_registry(cfg: &Cfg) -> EncoderRegistry {
+        #[cfg(not(feature = "ext2"))]
         let mut registry: EncoderRegistry = HashMap::new();
+        #[cfg(feature = "ext2")]
+        let mut registry: EncoderRegistry = encoder2::default_encoder_registry(cfg);
 
         registry.insert("z".to_string(), Box::new(|| Some(Box::new(GzBytes::new()))));
         registry.insert(
