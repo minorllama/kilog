@@ -31,10 +31,8 @@ The spec is stackable: `./target/release/kilog -gbuf:./2 -spec:aes.z -stdin`, wi
 
 
 
- ![authpr](https://raw.githubusercontent.com/minorllama/ml-notebooks/refs/heads/main/assets/author.svg)
-
 <p>
-  <a href="#what-im-looking-for"><img src="https://img.shields.io/badge/open_to-full--time_roles_%26_contracts-ea7233?style=flat&labelColor=555555" alt="Open to full-time roles and contracts"></a>
+  <a href="#what-im-looking-for"><img src="https://img.shields.io/badge/minorllama-open_to_full--time_roles_%26_contracts-ea7233?style=flat&labelColor=555555" alt="minorllama%3AOpen%20to%20full-time%20roles%20and%20contracts"></a>
 </p>
 
 
