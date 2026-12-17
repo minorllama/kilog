@@ -40,10 +40,16 @@ pub fn extended_ui(note: &mut Note, ui: &mut egui::Ui, ctx: &egui::Context) {
     }
 }
 
+
+fn scroll_to(state:&HashMap<NoteState, String>,  ) {
+
+
+}
+
 fn make_overlay_layout(
     font: FontId,
     text_color: Color32,
-    state: &HashMap<NoteState, String>,
+    state: &HashMap<NoteState, String>
 ) -> impl FnMut(&egui::Ui, &str, f32) -> Arc<Galley> + use<> // need use<> so the lifetime for state does not get attached to return type
 {
     let highlight = state.get(&NoteState::HighLight).map(|x| x.clone());
@@ -69,8 +75,10 @@ fn make_overlay_layout(
         } else {
             job.append(text, 0.0, normal);
         }
+
         ui.fonts(|fonts| fonts.layout_job(job))
-    }
+
+        }
 }
 
 impl<'a> Note<'a> {
@@ -119,7 +127,7 @@ impl<'a> eframe::App for Note<'a> {
                 let output = egui::ScrollArea::vertical()
                     .id_salt("serial_output")
                     .auto_shrink([true; 2])
-                    .stick_to_bottom(true)
+                    .stick_to_bottom(false) // true breaks scroll to text in highlight
                     .enable_scrolling(true)
                     .show(ui, |ui| {
                         const TEXTBOX: u32 = 0;
@@ -130,17 +138,22 @@ impl<'a> eframe::App for Note<'a> {
 
                         let mut layouter =
                             make_overlay_layout(font.clone(), text_color.clone(), &self.state);
+
                         let textbox = self.make_textbox(
                             TEXTBOX,
                             font.clone(),
                             text_color.clone(),
                             background_color.clone(),
                         );
-                        if LAYOUTER {
-                            ui.add(textbox.layouter(&mut layouter));
+
+                        let output =  if LAYOUTER {
+                            //ui.add(
+                                textbox.layouter(&mut layouter).show(ui)
+                            //);
                         } else {
-                            ui.add(textbox);
-                        }
+                            //ui.add(textbox);
+                            textbox.show(ui)
+                        };
 
                         ui.add_space(5.0);
                         ui.separator();
@@ -165,15 +178,15 @@ impl<'a> eframe::App for Note<'a> {
                             note_events::save_optional_backup_file(self, || save_file_dialog(ctx));
                         }
                         ui.label(format!(""));
-                        let _input = &ctx.input_mut(|e| {
-                            let keypress_crtl = Modifiers {
+                       
+                        let keypress_crtl = Modifiers {
                                 ctrl: true,
                                 alt: false,
                                 mac_cmd: false,
                                 shift: false,
                                 command: false,
                             };
-                            let keypress_shift_crtl = Modifiers {
+                        let keypress_shift_crtl = Modifiers {
                                 ctrl: true,
                                 alt: false,
                                 mac_cmd: false,
@@ -181,22 +194,43 @@ impl<'a> eframe::App for Note<'a> {
                                 command: false,
                             };
 
-                            if e.consume_key(keypress_shift_crtl, egui::Key::S) {
-                                note_events::save_optional_backup_file(self, || {
-                                    save_file_dialog(ctx)
-                                });
-                            }
-                            if e.consume_key(keypress_crtl, egui::Key::S) {
-                                note_events::savefile(self, || save_file_dialog(ctx), true);
-                            }
-                            if e.consume_key(keypress_crtl, egui::Key::E) {
-                                note_events::clear_log(self);
-                                note_events::clear_console(self);
-                            }
-                            if e.consume_key(keypress_crtl, egui::Key::F) {
-                                note_events::find_highlight(self);
-                            }
+                        let (backup, save, clear, find) = ctx.input_mut(|e| {
+                            (   e.consume_key(keypress_shift_crtl, egui::Key::S),
+                                e.consume_key(keypress_crtl, egui::Key::S),
+                                e.consume_key(keypress_crtl, egui::Key::E),
+                                e.consume_key(keypress_crtl, egui::Key::F),
+                            )
                         });
+                        if backup {
+                            note_events::save_optional_backup_file(self, || save_file_dialog(ctx));
+                        }
+
+                        if save {
+                            note_events::savefile(self, || save_file_dialog(ctx), true);
+                        }
+
+                        if clear {
+                            note_events::clear_log(self);
+                            note_events::clear_console(self);
+                        }
+
+                        if find {
+                            note_events::find_highlight(self);
+                            let highlight = self.state.get(&NoteState::HighLight).map(|x| x.clone());
+                            if let Some(word) = highlight.as_deref()
+                                        && let Some((before, after)) = self.buffer.split_once(word) {
+                                    let start = egui::text::CCursor::new(before.len());
+                                    let end = egui::text::CCursor::new(before.len() + word.len());
+                                    eprintln!("scroll:{:?}", (start, end));
+
+                                    let rect = output.galley.pos_from_ccursor(start)
+                                        .union(output.galley.pos_from_ccursor(end))
+                                        .translate(output.galley_pos.to_vec2());
+
+                                    ui.scroll_to_rect(rect, None);
+                                }
+                        }
+
                     });
                 // resize frame for the textboxes
                 static FITTED: AtomicBool = AtomicBool::new(false);
